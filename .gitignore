@@ -1,0 +1,43 @@
+# Python
+venv/
+__pycache__/
+*.pyc
+
+# Models (big files)
+*.pt
+*.onnx
+*.engine
+
+# Videos and generated data
+*.mp4
+*.avi
+*.mov
+*.mkv
+*.webm
+ml-service/samples/
+ml-service/storage/
+backend/storage/
+
+# Database
+*.db
+*.db-shm
+*.db-wal
+
+# .NET
+backend/bin/
+backend/obj/
+*.user
+
+# Node
+frontend/node_modules/
+frontend/dist/
+
+# Misc
+.env
+*.log
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Test scripts
+ml-service/test_ball.py

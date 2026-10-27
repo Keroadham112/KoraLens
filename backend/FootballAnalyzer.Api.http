@@ -1,0 +1,26 @@
+@host = http://localhost:5218
+
+### Upload a match (multipart)
+POST {{host}}/api/matches
+Content-Type: multipart/form-data; boundary=boundary
+
+--boundary
+Content-Disposition: form-data; name="title"
+
+Sample clip
+--boundary
+Content-Disposition: form-data; name="video"; filename="2e57b9_0.mp4"
+Content-Type: video/mp4
+
+< ../ml-service/samples/2e57b9_0.mp4
+--boundary--
+
+### List matches
+GET {{host}}/api/matches
+
+### Match details (status, progress, stats)
+GET {{host}}/api/matches/1
+
+### Annotated video (range requests supported)
+GET {{host}}/api/matches/1/video
+Range: bytes=0-1023
