@@ -47,6 +47,14 @@ public class MlServiceClient(HttpClient http)
         return await response.Content.ReadAsStringAsync(ct);
     }
 
+    /// <summary>Deletes the job's files on the ML service. A job that is already gone counts as deleted.</summary>
+    public async Task DeleteJobAsync(string jobId, CancellationToken ct)
+    {
+        using var response = await http.DeleteAsync($"jobs/{jobId}", ct);
+        if (response.StatusCode != HttpStatusCode.NotFound)
+            response.EnsureSuccessStatusCode();
+    }
+
     public async Task DownloadVideoAsync(string jobId, string destinationPath, CancellationToken ct)
     {
         using var response = await http.GetAsync($"jobs/{jobId}/video", HttpCompletionOption.ResponseHeadersRead, ct);

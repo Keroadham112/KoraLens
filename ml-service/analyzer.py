@@ -56,6 +56,9 @@ REFEREE_TEAM = 2
 # Possession
 POSSESSION_DIST_RATIO = 0.8
 STABLE = 5
+# No pass/turnover events while the tracker is still settling at the start of a clip
+# (IDs swap in the first frames and produce fake passes). Possession is still counted.
+EVENT_WARMUP_SECONDS = 0.5
 
 TEAM_DRAW_COLORS = ["#00BFFF", "#FF1493", "#FFD700"]  # team0, team1, referee
 
@@ -174,6 +177,7 @@ class PossessionTracker:
     def __init__(self, fps: float):
         self.fps = fps
         self.turnover_stable = int(fps * 0.5)
+        self.event_warmup_frames = int(fps * EVENT_WARMUP_SECONDS)
         self.holder: tuple[int, int] | None = None  # (tracker_id, team)
         self.candidate: tuple[int, int] | None = None
         self.candidate_since = 0
@@ -221,6 +225,10 @@ class PossessionTracker:
 
     def _change_holder(self, new: tuple[int, int], same_team: bool) -> None:
         old_id, old_team = self.holder
+        self.holder = new
+        self.candidate, self.candidate_count = None, 0
+        if self.candidate_since < self.event_warmup_frames:
+            return
         if same_team:
             self.passes[old_team] += 1
             event_type, team = "pass", old_team
@@ -235,8 +243,6 @@ class PossessionTracker:
             "from": old_id,
             "to": new[0],
         })
-        self.holder = new
-        self.candidate, self.candidate_count = None, 0
 
     def possession_percent(self) -> list[float]:
         total = sum(self.held_frames)
@@ -309,12 +315,16 @@ def ffmpeg_exe() -> str:
 
 
 def reencode_h264(src: Path, dst: Path) -> None:
+    # x264 buffers frames per thread; capping threads keeps peak RAM low on a busy 16 GB laptop.
     cmd = [
         ffmpeg_exe(), "-y", "-loglevel", "error", "-i", str(src),
-        "-c:v", "libx264", "-preset", "veryfast", "-crf", "23",
+        "-c:v", "libx264", "-preset", "veryfast", "-crf", "23", "-threads", "4",
         "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(dst),
     ]
-    subprocess.run(cmd, check=True)
+    result = subprocess.run(cmd, capture_output=True, text=True, errors="replace")
+    if result.returncode != 0:
+        # Keep ffmpeg's own message (e.g. "malloc ... failed") so the UI can explain the failure.
+        raise RuntimeError(f"ffmpeg re-encode failed (exit {result.returncode}): {result.stderr.strip()[-1500:]}")
 
 
 # ----------------------------------------------------------------- pipeline

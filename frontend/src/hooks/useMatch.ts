@@ -51,7 +51,9 @@ export function useMatch(id: number) {
     if (p.status === 'done' || p.status === 'failed') void fetchMatch()
     else
       setState((s) =>
-        s.id === id && s.match ? { ...s, match: { ...s.match, status: p.status, progress: p.progress } } : s,
+        s.id === id && s.match
+          ? { ...s, match: { ...s.match, status: p.status, progress: p.progress, error: null } }
+          : s,
       )
   })
 
@@ -73,6 +75,12 @@ export function useMatch(id: number) {
 
   const reload = useCallback(() => fetchMatch(), [fetchMatch])
 
+  /** Swap in a match returned by the API (e.g. after Retry). */
+  const replace = useCallback(
+    (updated: MatchDetail) => setState({ id, match: updated, error: null, notFound: false }),
+    [id],
+  )
+
   return {
     match,
     loading: !match && !current.error && !current.notFound,
@@ -80,5 +88,6 @@ export function useMatch(id: number) {
     notFound: current.notFound,
     reload,
     update,
+    replace,
   }
 }

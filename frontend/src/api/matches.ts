@@ -35,5 +35,15 @@ export async function updateMatch(id: number, changes: UpdateMatchRequest): Prom
   return data
 }
 
+export async function deleteMatch(id: number): Promise<void> {
+  await http.delete(`/api/matches/${id}`)
+}
+
+/** Re-queues a failed match; the backend worker resubmits it to the ML service. */
+export async function retryMatch(id: number): Promise<MatchDetail> {
+  const { data } = await http.post<MatchDetail>(`/api/matches/${id}/retry`)
+  return data
+}
+
 export const matchVideoUrl = (match: Pick<MatchDetail, 'videoUrl'>) =>
   match.videoUrl ? apiUrl(match.videoUrl) : null

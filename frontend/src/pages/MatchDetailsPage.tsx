@@ -1,9 +1,11 @@
 import { useMemo, useRef, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { matchVideoUrl } from '../api/matches'
 import { AnalysisProgress } from '../components/AnalysisProgress'
+import { DeleteMatchButton } from '../components/DeleteMatchButton'
 import { EditableText } from '../components/EditableText'
 import { EventsTimeline } from '../components/EventsTimeline'
+import { FailureNotice } from '../components/FailureNotice'
 import { EmptyState, ErrorBanner, Spinner } from '../components/Feedback'
 import { Icon } from '../components/Icon'
 import { PossessionBar } from '../components/PossessionBar'
@@ -21,7 +23,8 @@ const SEEK_LEAD_IN_SECONDS = 1
 
 export function MatchDetailsPage() {
   const id = Number(useParams().id)
-  const { match, loading, error, notFound, reload, update } = useMatch(id)
+  const { match, loading, error, notFound, reload, update, replace } = useMatch(id)
+  const navigate = useNavigate()
   const videoRef = useRef<HTMLVideoElement>(null)
   const [currentTime, setCurrentTime] = useState(0)
   const [duration, setDuration] = useState(0)
@@ -91,7 +94,10 @@ export function MatchDetailsPage() {
             <time dateTime={match.createdAt}>{formatDate(match.createdAt)}</time>
           </p>
         </div>
-        <StatusBadge status={match.status} />
+        <div className="details__actions">
+          <StatusBadge status={match.status} />
+          <DeleteMatchButton match={match} onDeleted={() => navigate('/', { replace: true })} />
+        </div>
       </header>
 
       {error && <ErrorBanner message={error} />}
@@ -103,7 +109,7 @@ export function MatchDetailsPage() {
         </section>
       )}
 
-      {match.status === 'failed' && <ErrorBanner message={match.error ?? 'Analysis failed.'} />}
+      {match.status === 'failed' && <FailureNotice matchId={match.id} error={match.error} onRetried={replace} />}
 
       {match.status === 'done' && match.stats && teams && (
         <div className="details-grid">

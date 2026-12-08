@@ -75,6 +75,29 @@ class JobStore:
             if persist:
                 self._save(job)
 
+    def claim(self, job_id: str) -> bool:
+        """Mark a queued job as processing; False if it was deleted while waiting in the queue."""
+        with self.lock:
+            job = self.jobs.get(job_id)
+            if job is None:
+                return False
+            job.update(status="processing", progress=0, started_at=datetime.now(timezone.utc).isoformat())
+            self._save(job)
+            return True
+
+    def delete(self, job_id: str) -> dict | None:
+        """Forget a job and remove its files; returns the job, or None if unknown.
+        Raises HTTP 409 while it is processing (the GPU run can't be cancelled)."""
+        with self.lock:
+            job = self.jobs.get(job_id)
+            if job is None:
+                return None
+            if job["status"] == "processing":
+                raise HTTPException(status_code=409, detail="job is processing")
+            del self.jobs[job_id]
+        shutil.rmtree(self.dir(job_id), ignore_errors=True)
+        return job
+
     def _save(self, job: dict) -> None:
         path = self.dir(job["job_id"]) / STATE_NAME
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -108,8 +131,8 @@ def worker(models: analyzer.Models) -> None:
     """Single GPU worker: processes one job at a time."""
     while (job_id := job_queue.get()) is not None:
         job_dir = store.dir(job_id)
-        store.update(job_id, status="processing", progress=0,
-                     started_at=datetime.now(timezone.utc).isoformat())
+        if not store.claim(job_id):
+            continue
         log.info("job %s: processing", job_id)
 
         def progress(p: float) -> None:
@@ -205,6 +228,13 @@ def get_video(job_id: str) -> FileResponse:
     require_done(job_id)
     return FileResponse(store.dir(job_id) / VIDEO_NAME, media_type="video/mp4",
                         filename=f"{job_id}.mp4")
+
+
+@app.delete("/jobs/{job_id}", status_code=204)
+def delete_job(job_id: str) -> None:
+    if store.delete(job_id) is None:
+        raise HTTPException(status_code=404, detail="job not found")
+    log.info("job %s: deleted", job_id)
 
 
 if __name__ == "__main__":

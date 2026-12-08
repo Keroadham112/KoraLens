@@ -33,7 +33,7 @@ export function TeamCard({ team, storedName, onRename }: TeamCardProps) {
         <dl className="team-card__stats">
           <div>
             <dt>Possession</dt>
-            <dd>{formatPercent(team.possession)}</dd>
+            <dd>{formatPercent(team.possession, 1)}</dd>
           </div>
           <div>
             <dt>Passes</dt>

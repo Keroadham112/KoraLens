@@ -113,9 +113,7 @@ team_colors = real shirt colors (convert KMeans LAB centers back to RGB hex).
 ## Status
 - Phases 1–4 done and verified (analyzer, FastAPI, ASP.NET Core backend, React UI).
 - Reference result on 2e57b9_0.mp4 (local, accepted): ball 82%, possession 42.5/57.5,
-  passes 2/3, team0 1 turnover lost.
+  passes 1/3, team0 1 turnover lost (pass/turnover events in the first 0.5 s are ignored
+  while the tracker stabilises; this removed a fake team0 pass at frame 6).
 - Windows page file is now 4–8 GB on C: (earlier CUDA/ffmpeg OOM errors were system RAM, not GPU).
-- Current issue (real World Cup clip, Portugal red vs Uzbekistan white):
-  team assignment is mixed, and tracker IDs churn heavily (>470 IDs in 39 s).
-- Next: fix team assignment + tracking, then long video / full match support,
-  
+-

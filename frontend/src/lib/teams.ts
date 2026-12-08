@@ -1,5 +1,6 @@
 import type { MatchStats, MatchSummary, TeamIndex, TeamKey } from '../types/match'
 import { contrast, deltaE } from './color'
+import { roundPercents } from './format'
 
 export const TEAM_INDICES: readonly TeamIndex[] = [0, 1]
 export const teamKey = (i: TeamIndex): TeamKey => (i === 0 ? 'team_0' : 'team_1')
@@ -30,6 +31,7 @@ export interface TeamDisplay {
   markerColor: string
   /** Color for chart marks. */
   chartColor: string
+  /** Percent with one decimal; the two teams sum to exactly 100. */
   possession: number
   passes: number
   turnoversLost: number
@@ -37,13 +39,15 @@ export interface TeamDisplay {
 
 export function teamDisplays(match: Pick<MatchSummary, 'team0Name' | 'team1Name'>, stats: MatchStats): TeamDisplay[] {
   const palette = teamPalette(stats)
+  // One decimal, normalized so the two shown values always add up to 100.0.
+  const possession = roundPercents(TEAM_INDICES.map((i) => stats.possession_percent[teamKey(i)]), 1)
   return TEAM_INDICES.map((i) => ({
     index: i,
     name: teamName(match, i),
     shirtColor: palette.shirt[i],
     markerColor: VIDEO_MARKER_COLORS[i],
     chartColor: palette.chart[i],
-    possession: stats.possession_percent[teamKey(i)],
+    possession: possession[i],
     passes: stats.passes[teamKey(i)],
     turnoversLost: stats.turnovers_lost[teamKey(i)],
   }))

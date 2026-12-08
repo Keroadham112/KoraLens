@@ -94,7 +94,19 @@ public class MatchProgressWorker(
 
             if ((match.Status, match.Progress) != before || match.Status == MatchStatus.Failed)
             {
-                await db.SaveChangesAsync(ct);
+                try
+                {
+                    await db.SaveChangesAsync(ct);
+                }
+                catch (DbUpdateConcurrencyException)
+                {
+                    // Deleted through the API during this tick: drop it, including a video just downloaded.
+                    logger.LogInformation("Match {MatchId} was deleted while being analyzed", match.Id);
+                    db.Entry(match).State = EntityState.Detached;
+                    if (match.AnnotatedVideoPath is not null)
+                        File.Delete(match.AnnotatedVideoPath);
+                    continue;
+                }
                 await hub.Clients.All.SendAsync(MatchesHub.ProgressEvent, match.ToProgress(), ct);
             }
         }

@@ -5,7 +5,7 @@ import { MatchCard } from '../components/MatchCard'
 import { useMatches } from '../hooks/useMatches'
 
 export function MatchesPage() {
-  const { matches, loading, error, reload } = useMatches()
+  const { matches, loading, error, reload, remove, replace } = useMatches()
 
   return (
     <div className="matches">
@@ -47,7 +47,7 @@ export function MatchesPage() {
       ) : (
         <div className="match-grid">
           {matches.map((m) => (
-            <MatchCard key={m.id} match={m} />
+            <MatchCard key={m.id} match={m} onDeleted={remove} onRetried={replace} />
           ))}
         </div>
       )}

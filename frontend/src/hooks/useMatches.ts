@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { getErrorMessage } from '../api/client'
 import { listMatches } from '../api/matches'
-import type { MatchSummary } from '../types/match'
+import type { MatchDetail, MatchSummary } from '../types/match'
 import { useMatchProgress } from './useMatchProgress'
 
 /** Match list, kept live by SignalR progress events. */
@@ -43,11 +43,20 @@ export function useMatches() {
       return
     }
     setMatches((current) =>
-      current.map((m) => (m.id === p.matchId ? { ...m, status: p.status, progress: p.progress } : m)),
+      current.map((m) => (m.id === p.matchId ? { ...m, status: p.status, progress: p.progress, error: null } : m)),
     )
   })
 
   const reload = useCallback(() => fetchMatches(), [fetchMatches])
 
-  return { matches, loading, error, reload }
+  const remove = useCallback((id: number) => setMatches((current) => current.filter((m) => m.id !== id)), [])
+
+  /** Swap in a match returned by the API (e.g. after Retry). */
+  const replace = useCallback(
+    ({ videoUrl: _videoUrl, stats: _stats, ...summary }: MatchDetail) =>
+      setMatches((current) => current.map((m) => (m.id === summary.id ? summary : m))),
+    [],
+  )
+
+  return { matches, loading, error, reload, remove, replace }
 }

@@ -14,7 +14,7 @@ export function PossessionBar({ teams }: { teams: TeamDisplay[] }) {
       <div className="possession__labels">
         {teams.map((t) => (
           <div key={t.index} className={`possession__label possession__label--${t.index}`}>
-            <span className="possession__value">{formatPercent(t.possession)}</span>
+            <span className="possession__value">{formatPercent(t.possession, 1)}</span>
             <span className="possession__team">
               <span className="swatch swatch--sm" style={{ background: t.chartColor }} />
               <bdi>{t.name}</bdi>
